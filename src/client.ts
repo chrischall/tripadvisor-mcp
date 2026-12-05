@@ -2,7 +2,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   loadDotenvSafely,
-  readEnvVar,
+  deferredEnv,
   readTtlMsEnv,
   createResponseCache,
   createApiClient,
@@ -11,6 +11,7 @@ import {
   RequestTimeoutError,
   McpToolError,
   type ApiClient,
+  type DeferredEnv,
   type ResponseCache,
 } from '@chrischall/mcp-utils';
 
@@ -41,15 +42,14 @@ const authError = (status: number) =>
   );
 
 export class TripAdvisorClient {
-  private readonly apiKey: string | null;
-  private readonly configError: Error | null;
+  private readonly apiKey: DeferredEnv;
   private readonly api: ApiClient;
   private readonly cache: ResponseCache;
 
   /**
-   * Defer the config error so the server still boots (and answers the host's
-   * install-time tools/list probe) when TRIPADVISOR_API_KEY isn't set yet. The
-   * error is re-raised at request time via requireKey().
+   * Defer the config error (mcp-utils `deferredEnv`) so the server still boots
+   * (and answers the host's install-time tools/list probe) when
+   * TRIPADVISOR_API_KEY isn't set yet. The error is raised at request time.
    */
   constructor(
     opts: {
@@ -71,7 +71,7 @@ export class TripAdvisorClient {
       baseUrl: BASE_URL,
       serviceName: SERVICE,
       tokenHeader: 'X-API-Key',
-      getToken: () => this.requireKey(),
+      getToken: () => this.apiKey.get(),
       timeout: REQUEST_TIMEOUT_MS,
       retry: {
         count: 1,
@@ -88,21 +88,10 @@ export class TripAdvisorClient {
       ...(opts.fetchImpl ? { fetchImpl: opts.fetchImpl } : {}),
       ...(opts.sleep ? { sleep: opts.sleep } : {}),
     });
-    const key = readEnvVar('TRIPADVISOR_API_KEY');
-    if (!key) {
-      this.apiKey = null;
-      this.configError = new McpToolError('TRIPADVISOR_API_KEY environment variable is required', {
-        hint: 'Create a Terra API key at https://www.tripadvisor.com/developers and set TRIPADVISOR_API_KEY in your MCP host env or .env (free Discover tier: 10,000 calls/day).',
-      });
-    } else {
-      this.apiKey = key;
-      this.configError = null;
-    }
-  }
-
-  private requireKey(): string {
-    if (this.configError) throw this.configError;
-    return this.apiKey!;
+    this.apiKey = deferredEnv('TRIPADVISOR_API_KEY', {
+      message: 'TRIPADVISOR_API_KEY environment variable is required',
+      hint: 'Create a Terra API key at https://www.tripadvisor.com/developers and set TRIPADVISOR_API_KEY in your MCP host env or .env (free Discover tier: 10,000 calls/day).',
+    });
   }
 
   /**
@@ -125,7 +114,7 @@ export class TripAdvisorClient {
    * the Terra tools have always surfaced.
    */
   private async request<T>(path: string): Promise<T> {
-    this.requireKey();
+    this.apiKey.get();
     try {
       return await this.api.fetchJson<T>('GET', path);
     } catch (err) {

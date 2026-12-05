@@ -53,7 +53,10 @@ describe('TripAdvisorClient (Terra)', () => {
     delete process.env.TRIPADVISOR_API_KEY;
     const fetchImpl = vi.fn();
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-    await expect(c.get('/locations/1')).rejects.toThrow(/TRIPADVISOR_API_KEY/);
+    const err = await rejected(c.get('/locations/1'));
+    expect(err).toBeInstanceOf(McpToolError);
+    expect(err.message).toBe('TRIPADVISOR_API_KEY environment variable is required');
+    expect(err.hint).toMatch(/tripadvisor\.com\/developers/);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
