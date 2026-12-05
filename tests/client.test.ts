@@ -13,6 +13,16 @@ function headerOf(init: RequestInit | undefined, name: string): string | null {
   return hit ? rec[hit] : null;
 }
 
+/** The error `p` rejected with. (`get` resolves to `unknown`, so `.catch((e) => e)` would type as `unknown`.) */
+async function rejected(p: Promise<unknown>): Promise<McpToolError> {
+  try {
+    await p;
+  } catch (e) {
+    return e as McpToolError;
+  }
+  throw new Error('expected the call to reject');
+}
+
 const jsonResponse = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -43,7 +53,10 @@ describe('TripAdvisorClient (Terra)', () => {
     delete process.env.TRIPADVISOR_API_KEY;
     const fetchImpl = vi.fn();
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-    await expect(c.get('/locations/1')).rejects.toThrow(/TRIPADVISOR_API_KEY/);
+    const err = await rejected(c.get('/locations/1'));
+    expect(err).toBeInstanceOf(McpToolError);
+    expect(err.message).toBe('TRIPADVISOR_API_KEY environment variable is required');
+    expect(err.hint).toMatch(/tripadvisor\.com\/developers/);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -99,7 +112,7 @@ describe('TripAdvisorClient (Terra)', () => {
     for (const status of [401, 403]) {
       const fetchImpl = vi.fn(async () => jsonResponse({ message: 'no' }, status));
       const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-      const err = await c.get('/locations/1').catch((e) => e);
+      const err = await rejected(c.get('/locations/1'));
       expect(err).toBeInstanceOf(McpToolError);
       expect(err.message).toBe(
         `TripAdvisor Terra API returned ${status} — TRIPADVISOR_API_KEY is missing, invalid, or not authorized for Terra. A legacy Content API key does NOT work here (and a Terra key does not work on the legacy endpoint).`,
@@ -114,7 +127,7 @@ describe('TripAdvisorClient (Terra)', () => {
       new Response('<html>blocked</html>', { status: 403, headers: { 'cf-mitigated': 'challenge', 'content-type': 'text/html' } }),
     );
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-    const err = await c.get('/locations/1').catch((e) => e);
+    const err = await rejected(c.get('/locations/1'));
     expect(err).toBeInstanceOf(McpToolError);
     expect(err.message).toMatch(/Cloudflare/);
     expect(err.message).not.toMatch(/TRIPADVISOR_API_KEY/);
@@ -124,7 +137,7 @@ describe('TripAdvisorClient (Terra)', () => {
     const body = { detail: 'Parameter is not valid', field_errors: [{ field: 'radius', message: 'required' }] };
     const fetchImpl = vi.fn(async () => jsonResponse(body, 400));
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-    const err = await c.get('/locations/nearby?lat=1').catch((e) => e);
+    const err = await rejected(c.get('/locations/nearby?lat=1'));
     expect(err).toBeInstanceOf(McpToolError);
     expect(err.message).toBe(`TripAdvisor Terra API rejected the request (400): ${JSON.stringify(body)}`);
     expect(err.hint).toMatch(/TRIPADVISOR-API\.md/);
@@ -133,7 +146,7 @@ describe('TripAdvisorClient (Terra)', () => {
   it('other non-2xx keep the formatApiError shape', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({ message: 'boom' }, 500));
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-    const err = await c.get('/locations/search?query=x').catch((e) => e);
+    const err = await rejected(c.get('/locations/search?query=x'));
     expect(err).toBeInstanceOf(McpToolError);
     expect(err.message).toBe('TripAdvisor Terra API error 500 for GET /locations/search?query=x: {"message":"boom"}');
     expect(fetchImpl).toHaveBeenCalledTimes(1); // 500 is not retried
@@ -148,7 +161,7 @@ describe('TripAdvisorClient (Terra)', () => {
         }),
     );
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-    const err = await c.get('/locations/1').catch((e) => e);
+    const err = await rejected(c.get('/locations/1'));
     expect(err).toBeInstanceOf(UpstreamFormatError);
     expect(err.message).toBe('TripAdvisor Terra API returned a non-JSON response to GET /locations/1 (HTTP 200, text/html).');
     expect(err.message).not.toContain(KEY);
@@ -157,7 +170,7 @@ describe('TripAdvisorClient (Terra)', () => {
   it('an exhausted 429 keeps the exact quota message', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({}, 429));
     const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch, sleep: async () => {} });
-    const err = await c.get('/locations/1').catch((e) => e);
+    const err = await rejected(c.get('/locations/1'));
     expect(err.message).toBe('TripAdvisor Terra API rate limit or daily quota exceeded (429).');
     expect(err.hint).toMatch(/10,000 calls\/day/);
   });
@@ -220,7 +233,7 @@ describe('TripAdvisorClient (Terra)', () => {
           }),
       );
       const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-      const pending = c.get('/locations/1').catch((e) => e);
+      const pending = rejected(c.get('/locations/1'));
       await vi.advanceTimersByTimeAsync(29_999);
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1);
@@ -239,7 +252,7 @@ describe('TripAdvisorClient (Terra)', () => {
         return new Response(new ReadableStream<Uint8Array>({ start() {} }), { status: 200 });
       });
       const c = new TripAdvisorClient({ fetchImpl: fetchImpl as unknown as typeof fetch });
-      const pending = c.get('/locations/1').catch((e) => e);
+      const pending = rejected(c.get('/locations/1'));
       await vi.advanceTimersByTimeAsync(10_000 + 29_999);
       expect(fetchImpl).toHaveBeenCalledTimes(2);
       await vi.advanceTimersByTimeAsync(1);

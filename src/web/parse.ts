@@ -4,6 +4,7 @@
 // Linear-time (indexOf-driven) ld+json extraction. A `<script[^>]*…` regex here
 // backtracked quadratically on a hostile flood of unterminated `<script` openers.
 import { extractJsonLdBlocks } from '@chrischall/mcp-utils/scrape';
+import { asNumber } from '@chrischall/mcp-utils';
 
 /** A location's structured detail, projected from the page's schema.org ld+json. */
 export interface LocationDetail {
@@ -34,12 +35,8 @@ export function locationDetailPath(locationId: number): string {
   return `/Attraction_Review-g1-d${locationId}-Reviews-a-a.html`;
 }
 
-/** Coerce a schema.org string|number to a finite number, or undefined. */
-function num(v: unknown): number | undefined {
-  if (v === undefined || v === null) return undefined;
-  const n = typeof v === 'number' ? v : Number(v);
-  return Number.isFinite(n) ? n : undefined;
-}
+/** A schema.org string|number as a finite number, or undefined (a blank string is absent, not 0). */
+const num = (v: unknown): number | undefined => asNumber(v, { numericString: true });
 
 /** schema.org `@type`s TripAdvisor uses for a listing's business node (see docs/TRIPADVISOR-WEB-API.md). */
 const BUSINESS_TYPES = new Set([

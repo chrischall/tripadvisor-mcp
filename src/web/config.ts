@@ -11,9 +11,7 @@ import { parseBoolEnv, readIntEnv, readPortEnv } from '@chrischall/mcp-utils';
  * `undefined` to let fetchproxy apply FETCHPROXY_WS_PORT / its 37149 default.
  */
 export function getWsPort(): number | undefined {
-  // 0 is outside readPortEnv's valid range, so it can only mean "no override".
-  const port = readPortEnv('TRIPADVISOR_WS_PORT', 0);
-  return port === 0 ? undefined : port;
+  return readPortEnv('TRIPADVISOR_WS_PORT');
 }
 
 // Comfortably above tripadvisor.com's typical latency but low enough that a

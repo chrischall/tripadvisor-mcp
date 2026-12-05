@@ -1,26 +1,16 @@
+import { mintMeta } from '@chrischall/mcp-utils/mint';
+
 /**
- * Context-group hints, published on each tool as `_meta.mint` (mcp-host's
- * context-groups contract). Inert data: a host that does not read them sees an
- * extra `_meta` key and nothing else. The shape is fixed by the host's
- * contract, so it is restated here rather than imported — this server takes no
- * dependency on mcp-host.
+ * Context-group hints (`_meta.mint`, built by `@chrischall/mcp-utils/mint`).
  *
  * Every tool here is a travel LOOKUP. TripAdvisor answers "find a place" and
  * "tell me about a place", never "what's new / due / on" for the person, so no
  * tool is canonical, and none names a `subject` (there is no listable set of
  * the person's own subjects — locations are searched, not owned) or a `when`
- * (no tool takes a date range). `aliases` are the words a person says,
- * lowercase, at most 8, each at most 40 chars.
+ * (no tool takes a date range).
  */
-export interface MintHint {
-  domain: 'travel';
-  intent: 'lookup';
-  aliases?: string[];
-}
-
-function lookup(aliases?: string[]): { mint: MintHint } {
-  return { mint: { domain: 'travel', intent: 'lookup', ...(aliases ? { aliases } : {}) } };
-}
+const travelMeta = mintMeta('travel');
+const lookup = (aliases?: string[]) => travelMeta('lookup', { aliases });
 
 /** Find a place by name. */
 export const SEARCH_META = lookup(['restaurants', 'hotels', 'things to do', 'attractions', 'where to eat', 'where to stay', 'tripadvisor']);

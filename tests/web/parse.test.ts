@@ -75,6 +75,21 @@ describe('parseLocationDetail', () => {
     expect(d).not.toHaveProperty('latitude');
   });
 
+  it('treats a blank or non-numeric rating/geo value as absent, never as 0', () => {
+    const blank = {
+      '@type': 'LocalBusiness',
+      name: 'X',
+      aggregateRating: { ratingValue: '', reviewCount: ' ', bestRating: true },
+      geo: { latitude: '', longitude: '12px' },
+    };
+    const d = parseLocationDetail(page(JSON.stringify(blank)))!;
+    expect(d).not.toHaveProperty('rating');
+    expect(d).not.toHaveProperty('review_count');
+    expect(d).not.toHaveProperty('best_rating');
+    expect(d).not.toHaveProperty('latitude');
+    expect(d).not.toHaveProperty('longitude');
+  });
+
   it('accepts a zero-review listing (business @type, no aggregateRating) and omits the rating', () => {
     const { aggregateRating: _drop, ...noReviews } = { ...attraction, '@type': 'LodgingBusiness', name: 'Brand New Inn' };
     const d = parseLocationDetail(page(JSON.stringify(noReviews)), 104675);
