@@ -10,43 +10,58 @@ MCP server for the **TripAdvisor Terra API** — location search, details, photo
 - **npm:** [npmjs.com/package/@chrischall/tripadvisor-mcp](https://www.npmjs.com/package/@chrischall/tripadvisor-mcp)
 - **Source:** [github.com/chrischall/tripadvisor-mcp](https://github.com/chrischall/tripadvisor-mcp)
 
+<!-- fleet:setup -->
 ## Setup
 
-### Option A — npx (recommended)
+### Hosted (claude.ai connector)
 
-Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
+Add `https://mcp.nullnet.app/c/<account>/tripadvisor/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine, but your browser does: the hosted server reaches TripAdvisor through your signed-in tab, so the ContextMint Bridge steps below still apply.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/tripadvisor-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
   "mcpServers": {
     "tripadvisor": {
       "command": "npx",
-      "args": ["-y", "@chrischall/tripadvisor-mcp"],
-      "env": {
-        "TRIPADVISOR_API_KEY": "your-terra-api-key-here"
-      }
+      "args": ["-y", "@chrischall/tripadvisor-mcp"]
     }
   }
 }
 ```
 
-Get a key at [tripadvisor.com/developers](https://www.tripadvisor.com/developers). The free **Discover** tier is pay-as-you-go (10 QPS, **10,000 calls/day**); the server caches responses in-memory to stretch it. Must be a **Terra** key — a legacy key returns 403.
-
-### Option B — from source
-
-```bash
-git clone https://github.com/chrischall/tripadvisor-mcp
-cd tripadvisor-mcp
-npm install && npm run build
-```
-
-## Environment
-
-| Var | Required | Purpose |
+| Variable | Required | What |
 | --- | --- | --- |
-| `TRIPADVISOR_API_KEY` | for the Terra tools | Terra API key (sent as the `X-API-Key` header). A legacy key returns 403. The `ta_web_*` tools work without it. |
-| `TRIPADVISOR_CACHE_TTL` | no | Seconds to cache identical search responses (default: 300; `0` disables). |
-| `TRIPADVISOR_STATIC_CACHE_TTL` | no | Longer TTL for details/photos/reviews (default: 3600; `0` disables). |
+| `TRIPADVISOR_API_KEY` | no | Your TripAdvisor Terra API key (create one at tripadvisor.com/developers). Needed by the ta_search_*/ta_get_* Terra tools; ta_web_get_location and ta_web_healthcheck work without it. |
+| `TRIPADVISOR_CACHE_TTL` | no | Seconds to cache search responses (default: 300; `0` disables). |
+| `TRIPADVISOR_STATIC_CACHE_TTL` | no | Seconds to cache details/photos/reviews (default: 3600; `0` disables). |
+| `TRIPADVISOR_REQUEST_TIMEOUT_MS` | no | Per-request timeout for the optional browser bridge (default: 30000). |
+| `TRIPADVISOR_DEBUG_LOG` | no | Set to `1` to log browser-bridge requests to stderr. |
+| `TRIPADVISOR_WS_PORT` | no | Bridge port override (default: FETCHPROXY_WS_PORT, else 37149). Tests only. |
+| `FETCHPROXY_WS_PORT` | no | Localhost concentrator port (default 37149). On one machine every MCP shares the concentrator, so move it for ALL of them or not at all. |
+| `FETCHPROXY_WS_HOST` | no | Bind interface (default 127.0.0.1; a literal IP only, anything else is ignored). Keep on loopback — it exists for ONE topology: a hosted child in its own network namespace. |
+| `FETCHPROXY_IDENTITY_DIR` | no | Where to store the long-term identity keypair (default ~/.fetchproxy/identity/; an absolute path only, anything else is ignored). Exists for a host that runs a separate child per caller, so they can share one identity. |
+
+### Browser bridge (ContextMint Bridge)
+
+TripAdvisor is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
+
+- **Install:** from the Chrome Web Store or, for Safari, the App Store (both list it as ContextMint Bridge); or load the Chrome zip from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases) unpacked (`chrome://extensions` → Developer mode → Load unpacked), verifying it first with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Sign in** to TripAdvisor in that browser and leave a tab open.
+- **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
+- **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
+<!-- /fleet:setup -->
+
+Only the two `ta_web_*` tools use the browser bridge. The six Terra API tools
+need no browser, just `TRIPADVISOR_API_KEY`: get one at
+[tripadvisor.com/developers](https://www.tripadvisor.com/developers). The free
+**Discover** tier is pay-as-you-go (10 QPS, **10,000 calls/day**), and the
+server caches responses in memory to stretch it. It must be a **Terra** key: a
+legacy Content API key returns 403.
 
 ## Tools
 
@@ -63,36 +78,36 @@ npm install && npm run build
 
 ## Response shape
 
-`ta_search_locations`, `ta_search_nearby`, `ta_get_locations` and
-`ta_get_location_reviews` take `view: "compact" | "full"`, and **`compact` is
-the default** — the slim rung is what you get without asking for it. Pass
-`view: "full"` for TripAdvisor's whole records.
+`ta_search_locations`, `ta_search_nearby`, `ta_get_locations`,
+`ta_get_location_details` and `ta_get_location_reviews` take
+`view: "compact" | "full"`, and **`compact` is the default**: the slim rung is
+what you get without asking for it. Pass `view: "full"` for TripAdvisor's whole
+records.
 
-The compact rung is not the same operation on all four:
+The compact rung is not the same operation on all five:
 
 - `ta_search_locations`, `ta_search_nearby` and `ta_get_locations` run a real
   field projection over each Terra location, keeping `id`, `name`, `category`
   (derived from the listing URL prefix), `geo`, `city`, `state`, `rating`,
-  `review_count` and `url` — plus `distance_miles` / `distance_kilometers` on
+  `review_count` and `url`, plus `distance_miles` / `distance_kilometers` on
   nearby results. `pagination` is preserved. On an unexpected shape the
   projection warns to stderr and returns the raw payload rather than a page of
   empties.
-- `ta_get_location_reviews` has no projection, so its compact rung strips image
-  URLs — reviewer avatars and per-review snapshots — and leaves everything else,
-  review text included, exactly as TripAdvisor sent it.
+- `ta_get_location_details` and `ta_get_location_reviews` have no projection,
+  so their compact rung strips image URLs (the rating-star icon on a detail
+  record; reviewer avatars and per-review snapshots on reviews) and leaves
+  everything else, descriptions, hours and review text included, exactly as
+  TripAdvisor sent it.
 
-The other four tools take no `view`, each for its own reason:
+The other three tools take no `view`, each for its own reason:
 
-- `ta_get_location_photos` — its product **is** the image URLs. A photos item
+- `ta_get_location_photos`: its product **is** the image URLs. A photos item
   hangs its whole payload off the `photo` media key, so stripping would not
   shrink the response, it would empty it, leaving ids pointing at nothing.
-- `ta_web_get_location` — the opposite case: it returns no upstream payload at
+- `ta_web_get_location`: the opposite case. It returns no upstream payload at
   all. The page parser already projects down to a dozen named fields, and the
   `image` among them is a deliberate pick from a page offering hundreds.
-- `ta_get_location_details` — its compact rung would be the same location row
-  `ta_search_locations` already handed you with the `id`, so it would return
-  what you already have, on the one tool you call to get more than that.
-- `ta_web_healthcheck` — it reports a diagnosis it assembles itself, not a
+- `ta_web_healthcheck`: it reports a diagnosis it assembles itself, not a
   TripAdvisor record.
 
 A rung that cannot change anything is worse than no parameter.

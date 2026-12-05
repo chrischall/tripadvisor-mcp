@@ -77,8 +77,9 @@ so the host's install-time `tools/list` probe still succeeds.
   **compact by default**) and `viewResponse`, which dispatches a rung to the
   named projector or, where no projection exists, to `stripMediaUrls`.
 - `src/tools/web.ts` — `ta_web_healthcheck`, `ta_web_get_location`.
-- `src/tools/hints.ts` — the `_meta.mint` context-group hints (group `travel`,
-  every tool a `lookup`, none canonical; pinned by `tests/mint-hints.test.ts`).
+- `src/tools/hints.ts` — the `_meta.mint` context-group hints, built with
+  `mintMeta('travel')` from `@chrischall/mcp-utils/mint` (every tool a
+  `lookup`, none canonical; pinned by `tests/mint-hints.test.ts`).
 - `src/web/{transport,client,config}.ts` — the fetchproxy bridge tier
   (transport on port 37149, generic web client with bot-wall guards, config).
 - `src/web/parse.ts` — pure ld+json → `LocationDetail` projection (unit-tested
@@ -137,28 +138,17 @@ so the host's install-time `tools/list` probe still succeeds.
   `registerBridgeHealthcheckTool`. Establish a roster by calling the registrars
   against a stub server, never by scanning source text.
 - **TDD.** Tests mock `client.get` (tools) or `fetchImpl` (client); no real
-  network in CI. `tests/server-boot.test.ts` spawns the real bundle/bin.
-- **Version sync.** `package.json`, `src/version.ts`, `manifest.json`,
-  `server.json`, `.claude-plugin/*` must agree — `tests/version-sync.test.ts`
-  guards it; release-please bumps them (never hand-bump).
+  network in CI. `tests/server-boot.test.ts` spawns the real bundle/bin
+  (mcp-utils `defineServerBootSuite`). `npm run typecheck` uses
+  `tsconfig.test.json`, so it covers `tests/` as well as `src/`.
+- **Skills.** `skills/tripadvisor/SKILL.md`'s Setup section is generated:
+  edit `manifest.json` / `mint.yaml`, then `npm run build && npx
+  mcp-utils-skill-sections --write` (`npm run skills:check` verifies).
+  `skills/tripadvisor-api/references/fpx-setup.md` is a verbatim copy of
+  `@fetchproxy/cli`'s `skill-reference/SETUP.md`; refresh it, don't edit it.
+- **Versions, releases, PR titles and labels** follow
+  [`workflows/docs/fleet-conventions.md`](https://github.com/chrischall/workflows/blob/main/docs/fleet-conventions.md)
+  ("Versioning", "First-party dependency bumps"); `tests/version-sync.test.ts`
+  and `tests/packaging.test.ts` guard the version-carrying files.
 - **Live verification is gated on a human-supplied key** — see the status
   section at the bottom of `docs/TRIPADVISOR-API.md`.
-
-## Pull requests & release notes
-
-Apply exactly one label per PR so it files under the right release-notes section (`enhancement` → Features, `bug` → Bug Fixes, `dependencies` → Dependencies, etc.), and give the PR title a Conventional-Commit prefix — release-please parses the squash-merged title to pick the version bump and changelog section.
-
-**Exception for first-party runtime dependency bumps.** When bumping a package we own in `dependencies` (`@chrischall/mcp-utils`, `@chrischall/realty-core`, `@fetchproxy/*` — anything published from a chrischall-owned repo), label the PR `enhancement` or `bug` instead of `dependencies`, and give it a Conventional-Commit **type** of `feat` or `fix` instead of `chore`/`build`. Those bumps deliver real product fixes or features through us, so they should drive a release-please version bump and show up under Features/Bug Fixes in the release notes — not get hidden under "Dependencies" (which doesn't trigger a release).
-
-**A first-party package that is only a devDependency is the exception to the exception.** A bump there ships nothing to anyone who installs this package, so title it `chore(deps-dev):` and label it `dependencies`. A `fix(deps):` title would cut a release identical to the last one and send every consumer a pointless Dependabot PR (realty-core 0.6.1–0.6.3 were exactly that). The fleet Dependabot config already does this split: `prefix: fix` for runtime, `prefix-development: chore` for dev.
-
-**The rule is about the type, not the scope.** `fix(deps):` and `feat(deps):` are correct here, and so are the bare `fix:`/`feat:` forms. release-please picks the bump and the changelog section from the type alone; a scope only prefixes the changelog line (`* **deps:** …`). Both spellings are fine — what is never fine is `build(deps):` or `chore(deps):`, where the *type* is the part that ships nothing.
-
-Live evidence from this repo's own history, both visible in the pending 0.5.0 release PR:
-
-| PR | Title | Result |
-|---|---|---|
-| #81 | `fix(deps): pick up @chrischall/mcp-utils 0.23.2` | patch bump, filed under **Bug Fixes** |
-| #79 | `build(deps): pick up @chrischall/mcp-utils 0.23.1` | no bump, **absent from the changelog entirely** |
-
-An auto-review round read the paragraph above literally and flagged #81's correct `fix(deps):` as a violation for not being a bare `fix:` — a false positive off wording, on the one PR that got it right. Naming the type is what the rule always meant.
