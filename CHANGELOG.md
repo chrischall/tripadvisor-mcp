@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.1](https://github.com/chrischall/tripadvisor-mcp/compare/v1.2.0...v1.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* adopt mcp-utils 3.13 shared kit (brief view, mint hints, bridge port) ([#199](https://github.com/chrischall/tripadvisor-mcp/issues/199)) ([82c74c6](https://github.com/chrischall/tripadvisor-mcp/commit/82c74c636c53693b6d3ab9224efda2a2c9ea46e7))
+* **deps:** bump @chrischall/mcp-utils ([#191](https://github.com/chrischall/tripadvisor-mcp/issues/191)) ([60e5a05](https://github.com/chrischall/tripadvisor-mcp/commit/60e5a05e74b7e64bd58f2e578ca2c0954e4bdacb))
+* **deps:** bump the production-dependencies group with 3 updates ([#189](https://github.com/chrischall/tripadvisor-mcp/issues/189)) ([db33e68](https://github.com/chrischall/tripadvisor-mcp/commit/db33e68f160ccd9b99b1492cd465bb6fb478fa12))
+* **deps:** bump the security group across 1 directory with 2 updates ([#196](https://github.com/chrischall/tripadvisor-mcp/issues/196)) ([10f3a69](https://github.com/chrischall/tripadvisor-mcp/commit/10f3a697a52678bea2dc64959c74cf418f43b66c))
+
 ## [1.2.0](https://github.com/chrischall/tripadvisor-mcp/compare/v1.1.13...v1.2.0) (2026-11-04)
 
 
