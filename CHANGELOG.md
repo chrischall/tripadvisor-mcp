@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.2](https://github.com/chrischall/tripadvisor-mcp/compare/v1.2.1...v1.2.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#207](https://github.com/chrischall/tripadvisor-mcp/issues/207)) ([c8898cc](https://github.com/chrischall/tripadvisor-mcp/commit/c8898cc380c7cc39107d1edfd57b8c0d040c93b4))
+* **deps:** bump the MCP SDK to 2.6.0 ([#208](https://github.com/chrischall/tripadvisor-mcp/issues/208)) ([fc64701](https://github.com/chrischall/tripadvisor-mcp/commit/fc6470181fbdb33c600debc03df2c0a243c5cf13))
+
+
+### Documentation
+
+* **skills:** regenerate the setup section(s) of SKILL.md ([#204](https://github.com/chrischall/tripadvisor-mcp/issues/204)) ([cb792bd](https://github.com/chrischall/tripadvisor-mcp/commit/cb792bd31f4e30c2e236e224dcfe0466d253e4a6))
+
 ## [1.2.1](https://github.com/chrischall/tripadvisor-mcp/compare/v1.2.0...v1.2.1) (2026-12-19)
 
 
