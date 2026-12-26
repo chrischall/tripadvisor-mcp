@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/chrischall/tripadvisor-mcp/compare/v1.2.2...v1.2.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** bump @fetchproxy/server from 3.9.0 to 3.10.0 in the production-dependencies group ([#210](https://github.com/chrischall/tripadvisor-mcp/issues/210)) ([b0aa9b2](https://github.com/chrischall/tripadvisor-mcp/commit/b0aa9b2a11078c0ec5e4ff3f1c5d45c467fe8161))
+
 ## [1.2.2](https://github.com/chrischall/tripadvisor-mcp/compare/v1.2.1...v1.2.2) (2026-12-23)
 
 
